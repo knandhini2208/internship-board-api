@@ -1,10 +1,10 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";const API_BASE_URL =
+  "https://internship-board-api-7g8j.onrender.com/api";
 import "./App.css";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
-).replace(/\/$/, "");
+const API_BASE_URL =
+  "https://internship-board-api-7g8j.onrender.com/api";
 
 const API_URL = `${API_BASE_URL}/internships`;
 const APPLICATION_URL = `${API_BASE_URL}/applications`;
@@ -60,6 +60,9 @@ function App() {
     ...new Set(internships.map((item) => item.domain)),
   ];
 
+  const API_BASE_URL =
+  "https://internship-board-api-7g8j.onrender.com/api";
+  
   const filteredInternships = internships.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(search.toLowerCase()) ||

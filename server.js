@@ -116,8 +116,15 @@ app.use((req, res) => {
 });
 
 // Global error handler
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://internship-board-api.vercel.app",
+  "https://internship-board-8i3hrj8w-knandhini2208s-projects.vercel.app"
+];
+
 app.use((err, req, res, next) => {
-  logger.error("api_error", {
+git
+itt  logger.error("api_error", {
     errorCode: err.code || "UNKNOWN_ERROR",
     method: req.method,
     path: req.path
