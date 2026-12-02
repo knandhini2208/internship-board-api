@@ -1,28 +1,54 @@
-# Internship Board REST API
+# Internship Board – Full Stack Application
 
-A RESTful API for managing internship opportunities, built using Node.js, Express.js, and SQLite. This project provides internship management functionality with CRUD operations, search, filtering, pagination, and input validation.
+A full-stack Internship Board application built with Node.js, Express.js, SQLite and a Vite-powered frontend. It allows users to explore internship opportunities, search and filter listings, and submit internship applications.
 
 ## Features
 
-- **CRUD Operations:** Create, retrieve, update, and delete internship records.
-- **Search:** Search internships by title or domain.
-- **Domain Filtering:** Filter internships based on their domain.
-- **Work Mode Filtering:** Filter opportunities by Remote, Hybrid, or On-site.
-- **Pagination:** Retrieve internship records in manageable pages.
-- **Input Validation:** Validate incoming data using express-validator.
-- **Duplicate Prevention:** Prevent duplicate internship IDs.
-- **SQLite Database:** Store internship and application-related records.
-- **Error Handling:** Handle invalid requests, missing records, and server errors.
+### Frontend
+- Responsive internship listing interface.
+- Internship search functionality.
+- Filter internships by domain and work mode.
+- Application submission form.
+- Form validation and submission feedback.
+
+### Backend
+- RESTful API built with Express.js.
+- Full CRUD operations for internship records.
+- Search, filtering and pagination.
+- Internship application submission.
+- Input validation using express-validator.
+- Duplicate application prevention.
+- Centralized error handling.
+- Structured JSON logging.
+
+### Security
+- Helmet security headers.
+- CORS origin allowlisting.
+- API rate limiting.
+- Application submission rate limiting.
+- Request validation.
+- Environment variable configuration.
+
+### Database
+- SQLite database using better-sqlite3.
+- Automatic database and table initialization.
+- Foreign key constraints.
+- Duplicate application prevention.
 
 ## Technologies Used
 
 | Technology | Purpose |
 |---|---|
+| HTML, CSS, JavaScript | Frontend |
+| Vite | Frontend development and build |
 | Node.js | JavaScript runtime |
 | Express.js | Backend framework |
 | SQLite | Database |
-| better-sqlite3 | SQLite database integration |
-| express-validator | Request validation |
+| better-sqlite3 | Database integration |
+| express-validator | Input validation |
+| Helmet | Security headers |
+| CORS | Cross-origin access control |
+| express-rate-limit | Rate limiting |
 | dotenv | Environment configuration |
 | nodemon | Development server |
 
@@ -30,24 +56,24 @@ A RESTful API for managing internship opportunities, built using Node.js, Expres
 
 ```text
 internship-board-api/
-│
 ├── config/
 │   └── database.js
-│
 ├── controllers/
-│   └── internshipController.js
-│
-├── middleware/
-│   └── validate.js
-│
-├── routes/
-│   └── internshipRoutes.js
-│
-├── utils/
-│
+│   ├── internshipController.js
+│   └── applicationController.js
 ├── data/
 │   └── internships.db
-│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── ...
+├── middleware/
+│   └── validate.js
+├── routes/
+│   ├── internshipRoutes.js
+│   └── applicationRoutes.js
+├── utils/
+│   └── logger.js
 ├── .env
 ├── .gitignore
 ├── package.json
@@ -58,204 +84,136 @@ internship-board-api/
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/knandhini2208/internship-board-api.git
 ```
 
-### 2. Navigate to the Project Directory
+### 2. Navigate to the project
 
 ```bash
 cd internship-board-api
 ```
 
-### 3. Install Dependencies
+### 3. Install backend dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Configure Environment Variables
+### 4. Install frontend dependencies
 
-Create a `.env` file in the root directory.
+```bash
+npm install --prefix frontend
+```
+
+### 5. Configure environment variables
+
+Create a `.env` file in the project root:
 
 ```env
 PORT=5000
 DB_PATH=./data/internships.db
 ```
 
-The application uses port 5000 and the specified SQLite database path by default when environment variables are not provided.
+Do not commit your `.env` file or database credentials to GitHub.
 
-### 5. Create the Database Directory
-
-Ensure the `data` directory exists before starting the application.
-
-```bash
-mkdir data
-```
-
-### 6. Start the Server
-
-For normal execution:
+### 6. Start the backend
 
 ```bash
 npm start
 ```
 
-For development with automatic restart:
+The backend runs at:
+
+`http://localhost:5000`
+
+### 7. Start the frontend
+
+Open a second terminal:
 
 ```bash
-npm run dev
+npm run dev --prefix frontend
 ```
 
-The server will run at:
+Open the frontend at:
 
-```text
-http://localhost:5000
-```
+`http://localhost:5173`
 
-The SQLite database and tables are initialized automatically when the application starts.
+The SQLite database and tables are initialized automatically when the backend starts.
 
 ## API Documentation
 
 Base URL:
 
-```text
-http://localhost:5000
-```
+`http://localhost:5000`
 
-### 1. Home Route
+### Health Check
 
-**GET /**
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check API health |
 
-Checks whether the API is running.
+### Internship Endpoints
 
-### 2. Health Check
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/internships` | Retrieve internships |
+| GET | `/api/internships/:id` | Retrieve an internship |
+| POST | `/api/internships` | Create an internship |
+| PUT | `/api/internships/:id` | Update an internship |
+| DELETE | `/api/internships/:id` | Delete an internship |
 
-**GET /api/health**
+### Application Endpoint
 
-Returns the API health-check response.
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/applications` | Submit an internship application |
 
-### 3. Get All Internships
+Application submissions are validated, and duplicate applications for the same internship and email address are prevented.
 
-**GET /api/internships**
+## Search, Filtering and Pagination
 
-Retrieves all internship records.
-
-### 4. Get Internship by ID
-
-**GET /api/internships/:id**
-
-Retrieves a specific internship using its ID.
-
-Example:
-
-```text
-GET /api/internships/INT-101
-```
-
-### 5. Create Internship
-
-**POST /api/internships**
-
-Creates a new internship record.
-
-Example request body:
-
-```json
-{
-  "id": "INT-106",
-  "title": "Backend Developer Intern",
-  "domain": "Full Stack Development",
-  "mode": "Remote",
-  "location": "India",
-  "skills": ["Node.js", "Express.js", "SQLite"],
-  "openings": 2
-}
-```
-
-### 6. Update Internship
-
-**PUT /api/internships/:id**
-
-Updates an existing internship record.
-
-Example:
-
-```text
-PUT /api/internships/INT-106
-```
-
-Use the same internship fields as the create request.
-
-### 7. Delete Internship
-
-**DELETE /api/internships/:id**
-
-Deletes an internship record using its ID.
-
-Example:
-
-```text
-DELETE /api/internships/INT-106
-```
-
-## Search and Filtering
-
-The API supports searching and filtering internship records.
-
-### Search by Title or Domain
+### Search
 
 ```text
 GET /api/internships?search=Python
 ```
 
-### Filter by Domain
+### Filter by domain
 
 ```text
 GET /api/internships?domain=Full Stack Development
 ```
 
-### Filter by Work Mode
+### Filter by work mode
 
 ```text
 GET /api/internships?mode=Remote
 ```
 
-### Combined Search and Filtering
+### Combined filtering
 
 ```text
 GET /api/internships?search=Python&domain=Full Stack Development&mode=Remote
 ```
 
-## Pagination
-
-The API supports pagination using `page` and `limit` query parameters.
-
-Example:
+### Pagination
 
 ```text
 GET /api/internships?page=1&limit=5
 ```
 
-Pagination defaults:
-
-- Default page: 1
-- Default limit: 5
-- Maximum limit: 50
-- Minimum page: 1
-- Minimum limit: 1
-
-The response includes pagination information such as the current page, limit, total records, and total pages.
+Default page: 1  
+Default limit: 5  
+Maximum limit: 50
 
 ## Database Structure
 
-The application uses SQLite with two tables.
+The application uses two SQLite tables.
 
-### Internships Table
-
-Stores internship information:
+### Internships
 
 - id
 - title
@@ -265,61 +223,68 @@ Stores internship information:
 - skills
 - openings
 
-### Applications Table
-
-Stores applicant-related information:
+### Applications
 
 - id
 - internship_id
 - applicant_name
 - applicant_email
+- applicant_phone
+- college_name
+- skills
+- resume_url
 - created_at
 
-The applications table includes a foreign key relationship with the internships table and prevents duplicate applications for the same internship and email address.
+The applications table references the internships table through a foreign key. A unique constraint prevents duplicate applications for the same internship and email address.
 
-Deleting an internship also deletes its associated application records through the configured cascade constraint.
+Deleting an internship also deletes its associated applications through the cascade constraint.
 
-The application currently exposes internship-related API endpoints; application submission endpoints are not included.
+## Validation and Error Handling
 
-## Input Validation
+The API validates internship and application data before processing requests.
 
-The API validates internship data before processing requests.
+Application validation includes:
+- Applicant name.
+- Valid email address.
+- Phone number.
+- College name.
+- Skills.
+- Resume URL.
+- Internship ID.
 
-Validation rules include:
+Common HTTP status codes:
 
-- Internship ID is required when creating a record.
-- Title and domain cannot be empty.
-- Work mode must be Remote, Hybrid, or On-site.
-- Location is required.
-- Skills must be a non-empty array of non-empty strings.
-- Openings must be a non-negative integer.
-
-Invalid requests return HTTP 400 with detailed validation error messages.
-
-## Error Handling
-
-The API handles common errors:
-
-| Status Code | Description |
+| Status | Description |
 |---|---|
 | 200 | Request successful |
-| 201 | Resource created successfully |
+| 201 | Resource created |
 | 400 | Validation failed |
-| 404 | Internship or route not found |
-| 409 | Duplicate internship ID |
+| 404 | Resource or route not found |
+| 409 | Duplicate application or resource conflict |
+| 429 | Rate limit exceeded |
 | 500 | Internal server error |
 
 ## Sample Internship Data
 
-The database is initialized with five sample internship records:
+Five sample internship records are initialized:
 
-- Frontend Intern
-- API Engineer Intern
-- UI/UX Intern
-- Data Analyst Intern
-- Security Operations Intern
+1. Frontend Intern
+2. API Engineer Intern
+3. UI/UX Intern
+4. Data Analyst Intern
+5. Security Operations Intern
 
-Sample records are inserted using `INSERT OR IGNORE` to avoid duplicate entries during database initialization.
+Sample records are inserted using `INSERT OR IGNORE` to avoid duplicate entries during initialization.
+
+## Production Build
+
+To create a production build of the frontend:
+
+```bash
+npm run build --prefix frontend
+```
+
+The generated production files are placed in the frontend's `dist` directory.
 
 ## Author
 
