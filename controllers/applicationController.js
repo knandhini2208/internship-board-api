@@ -1,29 +1,6 @@
 
+import logger from "../utils/logger.js";
 import db from "../config/database.js";
-
-// GET: Fetch all applications
-export const getApplications = (req, res) => {
-  try {
-    const applications = db.prepare(`
-      SELECT id, internship_id, applicant_name, applicant_email,
-             applicant_phone, college_name, skills, resume_url, created_at
-      FROM applications
-      ORDER BY id DESC
-    `).all();
-
-    res.json({
-      status: "success",
-      count: applications.length,
-      data: applications
-    });
-  } catch (error) {
-    console.error("Fetch applications error:", error);
-    res.status(500).json({
-      status: "error",
-      message: "Unable to fetch applications"
-    });
-  }
-};
 
 // POST: Submit an application
 export const createApplication = (req, res) => {
@@ -38,6 +15,7 @@ export const createApplication = (req, res) => {
       resume_url
     } = req.body;
 
+    // Check whether the internship exists
     const internship = db.prepare(
       "SELECT id FROM internships WHERE id = ?"
     ).get(internship_id);
@@ -49,10 +27,16 @@ export const createApplication = (req, res) => {
       });
     }
 
+    // Save the application
     const result = db.prepare(`
       INSERT INTO applications (
-        internship_id, applicant_name, applicant_email,
-        applicant_phone, college_name, skills, resume_url
+        internship_id,
+        applicant_name,
+        applicant_email,
+        applicant_phone,
+        college_name,
+        skills,
+        resume_url
       )
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
@@ -65,17 +49,30 @@ export const createApplication = (req, res) => {
       resume_url
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       status: "success",
       message: "Application submitted successfully",
       applicationId: result.lastInsertRowid
     });
 
   } catch (error) {
-    console.error("Application submission error:", error);
-    res.status(500).json({
+
+    // Handle duplicate applications
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+      return res.status(409).json({
+        status: "error",
+        message: "You have already applied for this internship."
+      });
+    }
+
+    // Log error code without exposing applicant information
+    logger.error("application_submission_failed", {
+  errorCode: error.code || "UNKNOWN_ERROR"
+});
+
+    return res.status(500).json({
       status: "error",
-      message: "Unable to submit application"
+      message: "Unable to submit your application. Please try again."
     });
   }
 };

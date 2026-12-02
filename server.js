@@ -1,4 +1,4 @@
-
+import logger from "./utils/logger.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,14 +11,42 @@ import applicationRoutes from "./routes/applicationRoutes.js";
 dotenv.config();
 
 const app = express();
+// Structured HTTP request logging
+app.use((req, res, next) => {
+  const startTime = Date.now();
+
+  res.on("finish", () => {
+    logger.info("http_request", {
+      method: req.method,
+      path: req.path,
+      status: res.statusCode,
+      durationMs: Date.now() - startTime
+    });
+  });
+
+  next();
+});
 
 // Secure HTTP response headers
 app.use(helmet());
 
 // Allow requests from React frontend
+
+// Allow only trusted frontend origins
+const allowedOrigins = [
+  "http://localhost:5173"
+];
+
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  }
 }));
+
 
 // Limit incoming JSON body size
 app.use(express.json({ limit: "10kb" }));
@@ -86,7 +114,11 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error("API Error:", err.message);
+  logger.error("api_error", {
+    errorCode: err.code || "UNKNOWN_ERROR",
+    method: req.method,
+    path: req.path
+  });
 
   res.status(500).json({
     status: "error",
@@ -97,5 +129,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+  logger.info("server_started", {
+    port: PORT
+  });
 });

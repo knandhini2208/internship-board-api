@@ -3,7 +3,6 @@ import express from "express";
 import { body } from "express-validator";
 
 import {
-  getApplications,
   createApplication
 } from "../controllers/applicationController.js";
 
@@ -11,8 +10,6 @@ import { validateRequest } from "../middleware/validate.js";
 
 const router = express.Router();
 
-// Get all applications
-router.get("/", getApplications);
 
 // Submit an application with server-side validation
 router.post(

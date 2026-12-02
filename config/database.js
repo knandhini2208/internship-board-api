@@ -1,4 +1,5 @@
 
+import logger from "../utils/logger.js";
 import Database from "better-sqlite3";
 import dotenv from "dotenv";
 
@@ -63,7 +64,9 @@ for (const [columnName, definition] of applicationColumns) {
       `ALTER TABLE applications ADD COLUMN ${columnName} ${definition}`
     );
 
-    console.log(`Added database column: ${columnName}`);
+    logger.info("database_column_added", {
+  column: columnName
+});
   }
 }
 
@@ -138,7 +141,9 @@ const seedDatabase = db.transaction((records) => {
 
 seedDatabase(internships);
 
-console.log("SQLite database connected successfully!");
-console.log("EdVyro sample internship records inserted.");
+logger.info("database_connected");
+logger.info("sample_internships_seeded", {
+  count: internships.length
+});
 
 export default db;
