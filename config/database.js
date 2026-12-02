@@ -41,6 +41,33 @@ db.exec(`
   );
 `);
 
+// Safely upgrade existing applications table
+// without deleting previously stored applications
+
+const applicationColumns = [
+  ["applicant_phone", "TEXT NOT NULL DEFAULT ''"],
+  ["college_name", "TEXT NOT NULL DEFAULT ''"],
+  ["skills", "TEXT NOT NULL DEFAULT ''"],
+  ["resume_url", "TEXT NOT NULL DEFAULT ''"]
+];
+
+const existingColumns = new Set(
+  db.prepare("PRAGMA table_info(applications)")
+    .all()
+    .map(column => column.name)
+);
+
+for (const [columnName, definition] of applicationColumns) {
+  if (!existingColumns.has(columnName)) {
+    db.exec(
+      `ALTER TABLE applications ADD COLUMN ${columnName} ${definition}`
+    );
+
+    console.log(`Added database column: ${columnName}`);
+  }
+}
+
+
 // EdVyro sample internship records
 const internships = [
   {
