@@ -4,7 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
-import "./config/database.js";
+import { initializeDatabase } from "./config/database.js";
 import internshipRoutes from "./routes/internshipRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 
@@ -33,9 +33,12 @@ app.use(helmet());
 // Allow requests from React frontend
 
 // Allow only trusted frontend origins
-const allowedOrigins = [
-  "http://localhost:5173"
-];
+const allowedOrigins = (
+  process.env.FRONTEND_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map(origin => origin.trim());
+
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -128,8 +131,19 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  logger.info("server_started", {
-    port: PORT
-  });
-});
+const startServer = async () => {
+  try {
+    await initializeDatabase();
+
+    app.listen(PORT, () => {
+      logger.info("server_started", { port: PORT });
+    });
+  } catch (error) {
+    logger.error("server_start_failed", {
+      error: error.message
+    });
+    process.exit(1);
+  }
+};
+
+startServer();

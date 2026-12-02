@@ -2,8 +2,7 @@
 import logger from "../utils/logger.js";
 import db from "../config/database.js";
 
-// POST: Submit an application
-export const createApplication = (req, res) => {
+export const createApplication = async (req, res) => {
   try {
     const {
       internship_id,
@@ -15,21 +14,26 @@ export const createApplication = (req, res) => {
       resume_url
     } = req.body;
 
-    // Check whether the internship exists
-    const internship = db.prepare(
-      "SELECT id FROM internships WHERE id = ?"
-    ).get(internship_id);
+    const internship = await db.query(
+      "SELECT id FROM internships WHERE id = $1",
+      [internship_id]
+    );
 
-    if (!internship) {
+    if (!internship.rows.length) {
       return res.status(404).json({
         status: "error",
         message: "Internship not found"
       });
     }
 
-    // Save the application
-    const result = db.prepare(`
-      INSERT INTO applications (
+    const result = await db.query(
+      `INSERT INTO applications (
+        internship_id, applicant_name, applicant_email,
+        applicant_phone, college_name, skills, resume_url
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING id`,
+      [
         internship_id,
         applicant_name,
         applicant_email,
@@ -37,38 +41,26 @@ export const createApplication = (req, res) => {
         college_name,
         skills,
         resume_url
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      internship_id,
-      applicant_name,
-      applicant_email,
-      applicant_phone,
-      college_name,
-      skills,
-      resume_url
+      ]
     );
 
     return res.status(201).json({
       status: "success",
       message: "Application submitted successfully",
-      applicationId: result.lastInsertRowid
+      applicationId: result.rows[0].id
     });
 
   } catch (error) {
-
-    // Handle duplicate applications
-    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+    if (error.code === "23505") {
       return res.status(409).json({
         status: "error",
         message: "You have already applied for this internship."
       });
     }
 
-    // Log error code without exposing applicant information
     logger.error("application_submission_failed", {
-  errorCode: error.code || "UNKNOWN_ERROR"
-});
+      errorCode: error.code || "UNKNOWN_ERROR"
+    });
 
     return res.status(500).json({
       status: "error",

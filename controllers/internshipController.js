@@ -1,56 +1,63 @@
 
 import db from "../config/database.js";
 
-// Format database records
 const formatInternship = (item) => ({
   ...item,
-  skills: JSON.parse(item.skills)
+  skills: typeof item.skills === "string"
+    ? JSON.parse(item.skills)
+    : item.skills
 });
 
-// GET: List internships with pagination and filters
-export const getInternships = (req, res) => {
+// GET: List internships
+export const getInternships = async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 5));
   const offset = (page - 1) * limit;
-
   const { search, domain, mode } = req.query;
 
-  let conditions = [];
-  let params = {};
+  const conditions = [];
+  const params = [];
 
   if (search) {
-    conditions.push("(title LIKE @search OR domain LIKE @search)");
-    params.search = `%${search}%`;
+    params.push(`%${search}%`);
+    conditions.push(
+      `(title ILIKE $${params.length} OR domain ILIKE $${params.length})`
+    );
   }
 
   if (domain) {
-    conditions.push("domain = @domain");
-    params.domain = domain;
+    params.push(domain);
+    conditions.push(`domain = $${params.length}`);
   }
 
   if (mode) {
-    conditions.push("mode = @mode");
-    params.mode = mode;
+    params.push(mode);
+    conditions.push(`mode = $${params.length}`);
   }
 
   const whereClause = conditions.length
     ? `WHERE ${conditions.join(" AND ")}`
     : "";
 
-  const total = db.prepare(
-    `SELECT COUNT(*) AS count FROM internships ${whereClause}`
-  ).get(params).count;
+  const countResult = await db.query(
+    `SELECT COUNT(*) FROM internships ${whereClause}`,
+    params
+  );
 
-  const records = db.prepare(`
-    SELECT * FROM internships
-    ${whereClause}
-    ORDER BY id
-    LIMIT @limit OFFSET @offset
-  `).all({ ...params, limit, offset });
+  const records = await db.query(
+    `SELECT * FROM internships
+     ${whereClause}
+     ORDER BY id
+     LIMIT $${params.length + 1}
+     OFFSET $${params.length + 2}`,
+    [...params, limit, offset]
+  );
+
+  const total = Number(countResult.rows[0].count);
 
   res.json({
     status: "success",
-    data: records.map(formatInternship),
+    data: records.rows.map(formatInternship),
     pagination: {
       page,
       limit,
@@ -61,12 +68,13 @@ export const getInternships = (req, res) => {
 };
 
 // GET: Get internship by ID
-export const getInternshipById = (req, res) => {
-  const record = db.prepare(
-    "SELECT * FROM internships WHERE id = ?"
-  ).get(req.params.id);
+export const getInternshipById = async (req, res) => {
+  const result = await db.query(
+    "SELECT * FROM internships WHERE id = $1",
+    [req.params.id]
+  );
 
-  if (!record) {
+  if (!result.rows.length) {
     return res.status(404).json({
       status: "error",
       message: "Internship not found"
@@ -75,98 +83,75 @@ export const getInternshipById = (req, res) => {
 
   res.json({
     status: "success",
-    data: formatInternship(record)
+    data: formatInternship(result.rows[0])
   });
 };
 
 // POST: Create internship
-export const createInternship = (req, res) => {
+export const createInternship = async (req, res) => {
   const { id, title, domain, mode, location, skills, openings } = req.body;
 
-  const existing = db.prepare(
-    "SELECT id FROM internships WHERE id = ?"
-  ).get(id);
+  const result = await db.query(
+    `INSERT INTO internships
+     (id, title, domain, mode, location, skills, openings)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (id) DO NOTHING
+     RETURNING *`,
+    [id, title, domain, mode, location, JSON.stringify(skills), openings]
+  );
 
-  if (existing) {
+  if (!result.rows.length) {
     return res.status(409).json({
       status: "error",
       message: "Internship ID already exists"
     });
   }
 
-  db.prepare(`
-    INSERT INTO internships
-    (id, title, domain, mode, location, skills, openings)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id,
-    title,
-    domain,
-    mode,
-    location,
-    JSON.stringify(skills),
-    openings
-  );
-
-  const created = db.prepare(
-    "SELECT * FROM internships WHERE id = ?"
-  ).get(id);
-
   res.status(201).json({
     status: "success",
     message: "Internship created successfully",
-    data: formatInternship(created)
+    data: formatInternship(result.rows[0])
   });
 };
 
 // PUT: Update internship
-export const updateInternship = (req, res) => {
-  const existing = db.prepare(
-    "SELECT id FROM internships WHERE id = ?"
-  ).get(req.params.id);
+export const updateInternship = async (req, res) => {
+  const { title, domain, mode, location, skills, openings } = req.body;
 
-  if (!existing) {
+  const result = await db.query(
+    `UPDATE internships
+     SET title = $1, domain = $2, mode = $3,
+         location = $4, skills = $5, openings = $6
+     WHERE id = $7
+     RETURNING *`,
+    [
+      title, domain, mode, location,
+      JSON.stringify(skills), openings, req.params.id
+    ]
+  );
+
+  if (!result.rows.length) {
     return res.status(404).json({
       status: "error",
       message: "Internship not found"
     });
   }
 
-  const { title, domain, mode, location, skills, openings } = req.body;
-
-  db.prepare(`
-    UPDATE internships
-    SET title = ?, domain = ?, mode = ?,
-        location = ?, skills = ?, openings = ?
-    WHERE id = ?
-  `).run(
-    title,
-    domain,
-    mode,
-    location,
-    JSON.stringify(skills),
-    openings,
-    req.params.id
-  );
-
-  const updated = db.prepare(
-    "SELECT * FROM internships WHERE id = ?"
-  ).get(req.params.id);
-
   res.json({
     status: "success",
     message: "Internship updated successfully",
-    data: formatInternship(updated)
+    data: formatInternship(result.rows[0])
   });
 };
 
 // DELETE: Delete internship
-export const deleteInternship = (req, res) => {
-  const result = db.prepare(
-    "DELETE FROM internships WHERE id = ?"
-  ).run(req.params.id);
+export const deleteInternship = async (req, res) => {
+  const result = await db.query(
+    "DELETE FROM internships WHERE id = $1",
+    [req.params.id]
+  );
 
-  if (result.changes === 0) {
+  if (result.rowCount === 0) {
     return res.status(404).json({
       status: "error",
       message: "Internship not found"
