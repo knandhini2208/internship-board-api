@@ -36,9 +36,10 @@ app.use(helmet());
 // CORS configuration
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://internship-board-1krvbibv0-knandhini2208s-projects.vercel.app",
   ...(process.env.FRONTEND_URL || "")
     .split(",")
-    .map(url => url.trim())
+    .map(url => url.trim().replace(/\/$/, ""))
     .filter(Boolean)
 ];
 
