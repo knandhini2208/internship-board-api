@@ -1,3 +1,4 @@
+
 import logger from "./utils/logger.js";
 import express from "express";
 import cors from "cors";
@@ -11,7 +12,7 @@ import applicationRoutes from "./routes/applicationRoutes.js";
 dotenv.config();
 
 const app = express();
-// Structured HTTP request logging
+
 app.use((req, res, next) => {
   const startTime = Date.now();
 
@@ -27,61 +28,44 @@ app.use((req, res, next) => {
   next();
 });
 
-// Secure HTTP response headers
 app.use(helmet());
 
-// Allow requests from React frontend
-
-// Allow only trusted frontend origins
-const allowedOrigins = (
-  process.env.FRONTEND_URL || "http://localhost:5173"
-)
-  .split(",")
-  .map(origin => origin.trim());
-
+// CORS configuration
+const allowedOrigins = [
+  "http://localhost:5173",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map(url => url.trim())
+    .filter(Boolean)
+];
 
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-
-    return callback(null, false);
+    return callback(new Error("Not allowed by CORS"));
   }
 }));
 
-
-// Limit incoming JSON body size
 app.use(express.json({ limit: "10kb" }));
 
-// General API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
   standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    status: "error",
-    message: "Too many requests. Please try again later."
-  }
+  legacyHeaders: false
 });
 
-// Application submission rate limiter
 const applicationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    status: "error",
-    message: "Too many application attempts. Please try again later."
-  }
+  legacyHeaders: false
 });
 
-// Apply general rate limiting to API routes
 app.use("/api", apiLimiter);
 
-// Home route
 app.get("/", (req, res) => {
   res.json({
     status: "success",
@@ -89,7 +73,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     status: "success",
@@ -98,16 +81,11 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Internship routes
 app.use("/api/internships", internshipRoutes);
 
-// Limit application submissions
-app.post("/api/applications", applicationLimiter);
-
-// Application routes
+app.use("/api/applications", applicationLimiter);
 app.use("/api/applications", applicationRoutes);
 
-// Handle unknown routes
 app.use((req, res) => {
   res.status(404).json({
     status: "error",
@@ -115,16 +93,8 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://internship-board-api.vercel.app",
-  "https://internship-board-8i3hrj8w-knandhini2208s-projects.vercel.app"
-];
-
 app.use((err, req, res, next) => {
-git
-itt  logger.error("api_error", {
+  logger.error("api_error", {
     errorCode: err.code || "UNKNOWN_ERROR",
     method: req.method,
     path: req.path
