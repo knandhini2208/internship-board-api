@@ -5,7 +5,10 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
-import { initializeDatabase } from "./config/database.js";
+import {
+  initializeDatabase,
+  checkDatabase
+} from "./config/database.js";
 import internshipRoutes from "./routes/internshipRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 
@@ -73,13 +76,29 @@ app.get("/", (req, res) => {
   });
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "success",
-    message: "API and database are working!",
-    database: "Connected"
-  });
+
+app.get("/api/health", async (req, res) => {
+  try {
+    await checkDatabase();
+
+    res.status(200).json({
+      status: "success",
+      message: "API and database are working!",
+      database: "Connected"
+    });
+  } catch (error) {
+    logger.error("database_health_check_failed", {
+      errorCode: error.code || "DB_UNAVAILABLE"
+    });
+
+    res.status(503).json({
+      status: "error",
+      message: "Database connection unavailable",
+      database: "Disconnected"
+    });
+  }
 });
+
 
 app.use("/api/internships", internshipRoutes);
 

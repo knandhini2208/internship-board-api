@@ -1,6 +1,6 @@
 # Internship Board – Full Stack Application
 
-A full-stack Internship Board application built with Node.js, Express.js, SQLite and a Vite-powered frontend. It allows users to explore internship opportunities, search and filter listings, and submit internship applications.
+A full-stack Internship Board application built using React, Vite, Node.js, Express.js, and PostgreSQL. It allows users to explore internship opportunities, search and filter listings, and submit internship applications.
 
 ## Features
 
@@ -10,16 +10,17 @@ A full-stack Internship Board application built with Node.js, Express.js, SQLite
 - Filter internships by domain and work mode.
 - Application submission form.
 - Form validation and submission feedback.
+- Loading, error, and empty states.
 
 ### Backend
 - RESTful API built with Express.js.
-- Full CRUD operations for internship records.
-- Search, filtering and pagination.
+- CRUD endpoints for internship records.
 - Internship application submission.
-- Input validation using express-validator.
+- Server-side validation using express-validator.
 - Duplicate application prevention.
 - Centralized error handling.
 - Structured JSON logging.
+- Database health-check endpoint.
 
 ### Security
 - Helmet security headers.
@@ -28,23 +29,26 @@ A full-stack Internship Board application built with Node.js, Express.js, SQLite
 - Application submission rate limiting.
 - Request validation.
 - Environment variable configuration.
+- Request body size limit.
 
 ### Database
-- SQLite database using better-sqlite3.
-- Automatic database and table initialization.
+- PostgreSQL database.
+- Automatic database table initialization.
 - Foreign key constraints.
-- Duplicate application prevention.
+- Unique constraint to prevent duplicate applications.
+- Internship seed data initialization.
 
 ## Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| HTML, CSS, JavaScript | Frontend |
+| React | Frontend UI |
+| HTML, CSS, JavaScript | Frontend development |
 | Vite | Frontend development and build |
 | Node.js | JavaScript runtime |
 | Express.js | Backend framework |
-| SQLite | Database |
-| better-sqlite3 | Database integration |
+| PostgreSQL | Database |
+| pg | PostgreSQL integration |
 | express-validator | Input validation |
 | Helmet | Security headers |
 | CORS | Cross-origin access control |
@@ -61,8 +65,6 @@ internship-board-api/
 ├── controllers/
 │   ├── internshipController.js
 │   └── applicationController.js
-├── data/
-│   └── internships.db
 ├── frontend/
 │   ├── src/
 │   ├── package.json
@@ -74,7 +76,7 @@ internship-board-api/
 │   └── applicationRoutes.js
 ├── utils/
 │   └── logger.js
-├── .env
+├── .env.example
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -114,15 +116,18 @@ Create a `.env` file in the project root:
 
 ```env
 PORT=5000
-DB_PATH=./data/internships.db
+DATABASE_URL=your_postgresql_connection_string
+FRONTEND_URL=http://localhost:5173
 ```
 
-Do not commit your `.env` file or database credentials to GitHub.
+Replace the database placeholder with your PostgreSQL connection string.
+
+Never commit `.env` files, passwords, or database credentials to GitHub.
 
 ### 6. Start the backend
 
 ```bash
-npm start
+npm run dev
 ```
 
 The backend runs at:
@@ -141,7 +146,7 @@ Open the frontend at:
 
 `http://localhost:5173`
 
-The SQLite database and tables are initialized automatically when the backend starts.
+The PostgreSQL tables and sample internship records are initialized when the backend starts.
 
 ## API Documentation
 
@@ -153,7 +158,7 @@ Base URL:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/health` | Check API health |
+| GET | `/api/health` | Check API and database connectivity |
 
 ### Internship Endpoints
 
@@ -171,50 +176,13 @@ Base URL:
 |---|---|---|
 | POST | `/api/applications` | Submit an internship application |
 
-Application submissions are validated, and duplicate applications for the same internship and email address are prevented.
-
-## Search, Filtering and Pagination
-
-### Search
-
-```text
-GET /api/internships?search=Python
-```
-
-### Filter by domain
-
-```text
-GET /api/internships?domain=Full Stack Development
-```
-
-### Filter by work mode
-
-```text
-GET /api/internships?mode=Remote
-```
-
-### Combined filtering
-
-```text
-GET /api/internships?search=Python&domain=Full Stack Development&mode=Remote
-```
-
-### Pagination
-
-```text
-GET /api/internships?page=1&limit=5
-```
-
-Default page: 1  
-Default limit: 5  
-Maximum limit: 50
+Application submissions are validated. Duplicate applications for the same internship and email address are prevented by a PostgreSQL unique constraint.
 
 ## Database Structure
 
-The application uses two SQLite tables.
+The application uses two PostgreSQL tables.
 
 ### Internships
-
 - id
 - title
 - domain
@@ -224,7 +192,6 @@ The application uses two SQLite tables.
 - openings
 
 ### Applications
-
 - id
 - internship_id
 - applicant_name
@@ -244,13 +211,13 @@ Deleting an internship also deletes its associated applications through the casc
 The API validates internship and application data before processing requests.
 
 Application validation includes:
+- Internship ID.
 - Applicant name.
 - Valid email address.
 - Phone number.
 - College name.
 - Skills.
 - Resume URL.
-- Internship ID.
 
 Common HTTP status codes:
 
@@ -260,9 +227,10 @@ Common HTTP status codes:
 | 201 | Resource created |
 | 400 | Validation failed |
 | 404 | Resource or route not found |
-| 409 | Duplicate application or resource conflict |
+| 409 | Duplicate application |
 | 429 | Rate limit exceeded |
 | 500 | Internal server error |
+| 503 | Database unavailable |
 
 ## Sample Internship Data
 
@@ -274,7 +242,7 @@ Five sample internship records are initialized:
 4. Data Analyst Intern
 5. Security Operations Intern
 
-Sample records are inserted using `INSERT OR IGNORE` to avoid duplicate entries during initialization.
+Existing records are preserved during initialization using PostgreSQL's `ON CONFLICT DO NOTHING`.
 
 ## Production Build
 
@@ -290,7 +258,7 @@ The generated production files are placed in the frontend's `dist` directory.
 
 **K. Nandhini**
 
-GitHub: [knandhini2208](https://github.com/knandhini2208)
+GitHub: https://github.com/knandhini2208
 
 ## License
 

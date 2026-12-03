@@ -113,4 +113,10 @@ export const initializeDatabase = async () => {
   logger.info("postgres_database_connected");
 };
 
+// Check whether PostgreSQL is reachable
+export const checkDatabase = async () => {
+  await pool.query("SELECT 1");
+  return true;
+};
+
 export default pool;
